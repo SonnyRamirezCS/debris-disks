@@ -1,0 +1,77 @@
+PSF subtraction check (psf_subtract.py)
+============================================================
+
+How to read this:
+  Every number is compared to single stars that were dimmed with extra
+  noise to the same S/N as the target and run through the exact same
+  steps. 'pct' = what percent of those comparison stars the target
+  beats. Around 50 is ordinary; 95+ is unusual.
+
+  leftover blob: brightest leftover after subtracting the PSF (noise
+    units), searched from 1.25 x FWHM out (the very core never
+    subtracts perfectly, even for plain stars).
+  ring test: leftover light in 1" apertures every 15 deg around a
+    ring at that distance. A z-score says how much one direction stands
+    out from the rest. A real neighbor on one side gives a high z there.
+  elongation: 1 - (short axis / long axis), 0 = round. PA = direction
+    of the long axis, degrees east of north.
+  same-image stars (IRAC 3.6 only): bright single sources in the target's
+    own cutout. The IRAC blur pattern turns with the telescope, so these
+    share the target's exact blur. This is the fairest test. (At 8 um
+    most field sources are galaxies, so it isn't done there.)
+  fake neighbor: share of neighbors planted 3.5" south of the dimmed
+    plain stars that the ring test catches, by brightness (% of star).
+
+IRAC 3.6 um
+  J2133+83  (S/N 681, file J213307.73+830501.2_seip_I1.fits)
+    PSF and comparisons from plain stars, other fields (110 comparisons):
+      leftover blob: 132.8 sigma at 2.1" E, 0.5" S (2.2" out); pct 96
+      ring test at 2.5": strongest direction PA 105 (z 6.4, pct 100); toward the south z -0.1
+      ring test at 3.5": strongest direction PA 180 (z 2.4, pct 28); toward the south z 2.4
+      elongation 0.074, long axis PA 114: pct 89 (comparison median 0.035)
+      fake neighbor 3.5" south caught: 3%: 21%, 5%: 47%, 10%: 84%, 20%: 98%, 40%: 100%
+    PSF and comparisons from same-image stars (36) (38 comparisons):
+      leftover blob: 113.9 sigma at 2.1" E, 0.5" S (2.2" out); pct 95
+      ring test at 2.5": strongest direction PA 90 (z 2.8, pct 71); toward the south z 0.5
+      ring test at 3.5": strongest direction PA 105 (z 2.6, pct 50); toward the south z 2.6
+      elongation 0.071, long axis PA 115: pct 63 (comparison median 0.042)
+  J0845-78  (S/N 828, file J084517.41-785937.1_seip_I1.fits)
+    PSF and comparisons from plain stars, other fields (110 comparisons):
+      leftover blob: 77.1 sigma at 2.0" E, 1.1" N (2.3" out); pct 76
+      ring test at 2.5": strongest direction PA 60 (z 2.8, pct 62); toward the south z 0.1
+      ring test at 3.5": strongest direction PA 0 (z 6.9, pct 93); toward the south z -0.4
+      elongation 0.024, long axis PA 160: pct 35 (comparison median 0.034)
+      fake neighbor 3.5" south caught: 3%: 17%, 5%: 39%, 10%: 81%, 20%: 98%, 40%: 100%
+    PSF and comparisons from same-image stars (40) (46 comparisons):
+      leftover blob: 79.0 sigma at 0.4" W, 1.6" N (1.7" out); pct 100
+      ring test at 2.5": strongest direction PA 0 (z 4.8, pct 100); toward the south z 0.3
+      ring test at 3.5": strongest direction PA 0 (z 11.0, pct 100); toward the south z -1.0
+      elongation 0.026, long axis PA 161: pct 30 (comparison median 0.033)
+
+IRAC 8.0 um
+  J2133+83  (S/N 33, file J213307.73+830501.2_seip_I4.fits)
+    PSF and comparisons from plain stars, other fields (110 comparisons):
+      leftover blob: 5.0 sigma at 2.7" E, 1.7" S (3.2" out); pct 86
+      ring test at 2.5": strongest direction PA 135 (z 1.9, pct 47); toward the south z -0.2
+      ring test at 3.5": strongest direction PA 135 (z 2.6, pct 75); toward the south z -0.5
+      elongation 0.083, long axis PA 124: pct 99 (comparison median 0.026)
+      fake neighbor 3.5" south caught: 3%: 1%, 5%: 3%, 10%: 20%, 20%: 81%, 40%: 97%
+  J0845-78  (S/N 55, file J084517.41-785937.1_seip_I4.fits)
+    PSF and comparisons from plain stars, other fields (110 comparisons):
+      leftover blob: 4.0 sigma at 3.2" E, 1.7" N (3.6" out); pct 47
+      ring test at 2.5": strongest direction PA 60 (z 1.5, pct 15); toward the south z -0.3
+      ring test at 3.5": strongest direction PA 60 (z 1.5, pct 7); toward the south z 0.0
+      elongation 0.032, long axis PA 36: pct 66 (comparison median 0.026)
+      fake neighbor 3.5" south caught: 3%: 0%, 5%: 7%, 10%: 33%, 20%: 86%, 40%: 97%
+
+MIPS 24 um
+  (the 6" MIPS blur means anything inside about 7" blends with the star; no ring test)
+  J2133+83  (S/N 14, file J213307.73+830501.2_seip_M1.fits)
+    PSF and comparisons from plain stars, other fields (32 comparisons):
+      leftover blob: 0.7 sigma at 6.8" W, 6.2" S (9.2" out); pct 0
+      elongation 0.024, long axis PA 52: pct 0 (comparison median 0.090)
+  J0845-78  (S/N 19, file J084517.41-785937.1_seip_M1.fits)
+    PSF and comparisons from plain stars, other fields (32 comparisons):
+      leftover blob: 3.1 sigma at 13.3" E, 6.3" N (14.7" out); pct 59
+      elongation 0.055, long axis PA 139: pct 19 (comparison median 0.088)
+
