@@ -17,6 +17,7 @@ Same steps as before, generalized:
 
 Run:  python pipeline_all.py SEIP_data.csv pipeline_all_out
       (set CROWD=1000000 first to turn the crowding cut off and see what it removes)
+Saves all_clean_stars.csv, excess_stars.csv, like_J2133.csv and funnel.csv (counts at each step).
 """
 import sys
 from pathlib import Path
@@ -202,6 +203,10 @@ print(tab.reindex(names).dropna().astype(int).to_string())
 print(f'\nComparable (star seen alone at 24 um): {int(d["comparable"].sum())}; comparable with excess: {int(d["excess_comp"].sum())}')
 print(f'Total with a real 24 um excess: {int(d["excess"].sum())}; warm (8 um too): {int(d["warm_8um"].sum())}; '
       f'like J2133+83 (warm and f >= 0.1%): {int(d["like_J2133"].sum())}')
+pd.DataFrame({'step': ['SEIP sources', 'main sequence, good parallax', 'clean', 'star seen at 24 um',
+                       'real 24 um excess', 'warm dust, f >= 0.1%'],
+              'n': [n0, int(df['on_ms'].sum()), len(d), int(d['comparable'].sum()),
+                    int(d['excess_comp'].sum()), int(d['like_J2133'].sum())]}).to_csv(OUT / 'funnel.csv', index=False)
 j = d[d['objid'] == J2133]
 if len(j):
     r = j.iloc[0]

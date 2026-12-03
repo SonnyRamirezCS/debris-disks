@@ -25,6 +25,13 @@ This is a candidate, not a confirmed disk. The main open question is whether a b
 2. **Measure the excess** (`excess_shape.py`). For each star we compare the 24 micron flux to what the star alone should give, and we look at the shape of the extra light across the IRAC bands.
 3. **Machine learning** (`excess_shape.py`, `isoforest_v2.py`). Isolation Forest picks out the most unusual stars. K-means sorts the stars with an excess into a warm group (also bright at 8 microns, like J2133+83) and a cool/flat group (extra light mostly at 24 microns).
 4. **Image check** (`vetting/`). We download the Spitzer images from IRSA and measure whether the 24 micron light is centered on the star. If it's off to the side, it's probably a background galaxy blending in. `batch_vet.py` runs this on all 116 stars with an excess plus a control group of normal stars. This is how we found that our second candidate, J0845-78, is likely a galaxy blend.
+5. **Fake disk test** (`fake_disks.py`). We add fake dust disks to 51 normal stars and rerun the pipeline. Version 2 of the ML finds disks down to about 0.2% of the star's light between 150 and 400 K, 2 to 3 times fainter than version 1.
+6. **PSF subtraction** (`vetting/psf_subtract.py`). We subtract a model of the star and compare what's left with other stars in the same image. J2133+83 looks ordinary. J0845-78 has extra light to the north.
+7. **Whole catalog** (`pipeline_all.py`). The same steps on all 17,464 SEIP sources: 477 clean dwarfs, 202 seen at 24 microns, 23 with an excess and 3 with warm dust. J2133+83 is the only one that looks like a debris disk. With the crowding cut turned off, it also flags NGC 2547-ID8, a known collision disk.
+
+## Poster figures
+
+`poster_figures.py` makes the Dec 18 poster figures in `figures/poster/` (for a 36 x 21 in poster, about 9 in wide each at 300 dpi). Run `pipeline_all.py` both ways first, as the top of the script explains.
 
 ## Course steps
 
