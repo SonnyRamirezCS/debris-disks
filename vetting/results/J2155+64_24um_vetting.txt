@@ -1,0 +1,54 @@
+=== J2155+64  RA 328.884664  Dec 64.838879 ===
+MIPS 24 : J2155+64_seip_M1.fits
+IRAC 3.6: J2155+64_seip_I1.fits
+IRAC 8.0: J2155+64_seip_I4.fits
+
+Coverage (is the star on real data?)
+  MIPS 24 : yes  (pixel x=97.5, y=97.5, scale 2.450"/pix)
+  IRAC 3.6: yes  (pixel x=399.7, y=399.8, scale 0.600"/pix)
+  IRAC 8.0: yes  (pixel x=399.7, y=399.8, scale 0.600"/pix)
+
+MIPS 24 aperture photometry (forced at the star position)
+  aperture 7.0", sky annulus 20.0-32.0", aperture correction 1.61
+  sky = 2.96201 MJy/sr, sky scatter = 0.07897 MJy/sr (332 pix)
+  flux before correction = 597.9 uJy
+  flux after correction  = 962.6 +/- 94.1 uJy  (error is a lower limit)
+  catalog flux = 750.00 +/- 85.23 uJy  ->  yours / catalog = 1.28
+  [24] = 9.680 mag (zero point 7.17 Jy)
+  Ks - [24] = 1.350 mag  (a bare K dwarf photosphere is close to 0)
+  catalog: [24] = 9.951, Ks - [24] = 1.079
+
+MIPS 24 source fit (2D Gaussian)
+  center offset from star = 3.15" (PA 210 deg)
+  FWHM = 9.1" x 5.2" (MIPS 24 point source is about 5.9")
+  peak S/N per pixel ~ 6.3
+
+Other sources near the star (local peaks above 5 sigma)
+  sep = arcsec from star, PA = deg east of north, S/N is rough
+  IRAC 3.6: star detected = yes; 4 other peak(s) within 12"
+      sep   5.6"  PA   223  S/N 2167.5
+      sep   5.8"  PA    64  S/N   35.4
+      sep   7.8"  PA   116  S/N    7.6
+      sep   9.6"  PA   333  S/N    8.4
+  IRAC 8.0: star detected = yes; 1 other peak(s) within 12"
+      sep   5.6"  PA   223  S/N  246.4
+  MIPS 24: star detected = no; 1 other peak(s) within 25"
+      sep   5.2"  PA   226  S/N    5.9
+
+MIPS pointing check (is the whole 24um image shifted vs IRAC 3.6?)
+  other 24um sources found: 125; matched to one IRAC source: 5
+  (skipped: 3 no IRAC match, 0 more than one IRAC match, 117 bad fit)
+  J2155+64 24um center vs its IRAC position: east -1.55", north -2.70" (total 3.12")
+  whole-image shift (median of field sources): east -0.09", north +0.29" (total 0.30")
+  scatter of field sources: east 0.30", north 0.36"
+  J2155+64 after removing the shift: east -1.46", north -2.99" (total 3.33", 9.7x the field scatter)
+  -> still offset after removing the shift. The 24um light may not be centered on the star.
+
+Flags
+  * Your 24um flux differs from the catalog by +28%. Check aperture, annulus, correction, and nearby sources.
+  * 24um source looks wider than a point source (9.1"). Could be extended (galaxy) or a blend.
+  * 2 other IRAC 3.6 source(s) within 6" of the star. These could blend into the 24um beam.
+  * 1 other IRAC 8.0 source(s) within 6" of the star. These could blend into the 24um beam.
+  * 24um center is 3.3" from the star after removing the image shift (9.7x the field scatter). The 24um light may not come from the star.
+
+Figure saved: C:\Users\srami\debris-disks\vetting\results\J2155+64_cutouts.png
