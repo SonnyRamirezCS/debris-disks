@@ -40,7 +40,7 @@ OUT = HERE / 'figures' / 'poster'
 J2133 = 'SSTSL2 J213307.73+830501.2'
 ID8 = 'SSTSL2 J080902.47-485817.2'      # NGC 2547-ID8, the known giant-impact disk (Meng et al. 2014)
 YOUNG = 'SSTSL2 J210145.40+680420.9'    # young star next to NGC 7023 (Iris Nebula)
-WEAK = 'SSTSL2 J215532.31+645019.9'     # weak G star, 2.5x at 24 um
+WEAK = 'SSTSL2 J215532.31+645019.9'     # G star, 2.5x at 24 um; a blend with a neighbor 5.6" SW (fetch_seip.py --vet)
 
 # colors: the first three slots of a colorblind-checked palette, plus gray for everything else
 BLUE, ORANGE, AQUA = '#257de0', '#f47230', '#00b894'
@@ -89,13 +89,13 @@ def funnel():
         ax.text(4.75, y, f'{num:,}', ha='right', va='center', fontsize=22, fontweight='bold')
         ax.text(5.0, y, lab, ha='left', va='center', fontsize=17,
                 fontweight='bold' if last else 'normal', linespacing=1.05)
-    ax.text(5.0, -0.62, 'The other two: a young star near NGC 7023, and a weak G star.',
+    ax.text(5.0, -0.62, 'The other two: a young star near NGC 7023, and a G star whose\n24 µm light comes from a neighbor 5.6" away.',
             ha='left', va='top', fontsize=15, color=INK2)
-    ax.text(0, -1.25, 'Check: with the crowding cut turned off, the same pipeline also flags NGC 2547-ID8,\n'
+    ax.text(0, -1.55, 'Check: with the crowding cut turned off, the same pipeline also flags NGC 2547-ID8,\n'
             'a known disk made by a giant collision (Meng et al. 2014).',
             ha='left', va='top', fontsize=15, color=INK2, linespacing=1.15)
     ax.set_xlim(0, 12.8)
-    ax.set_ylim(-2.1, top + 0.55)
+    ax.set_ylim(-2.4, top + 0.55)
     ax.axis('off')
     save(fig, 'funnel.png')
 
