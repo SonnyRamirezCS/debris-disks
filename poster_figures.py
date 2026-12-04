@@ -20,6 +20,7 @@ Run from the debris-disks folder after these have been run at least once:
 Then:
   python poster_figures.py            (all of them)
   python poster_figures.py funnel sed (just some)
+  python poster_figures.py note       (Research Note Figure 1, in figures/note/)
 """
 import runpy
 import sys
@@ -58,15 +59,16 @@ STYLE = {'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation S
 L_STAR = 0.24          # J2133+83 luminosity in Suns (Gaia M_G 6.45, BC_G -0.16)
 
 
-def save(fig, name):
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / name, dpi=300, bbox_inches='tight', pad_inches=0.12)
+def save(fig, name, out=None):
+    d = out or OUT
+    d.mkdir(parents=True, exist_ok=True)
+    fig.savefig(d / name, dpi=300, bbox_inches='tight', pad_inches=0.12)
     plt.close(fig)
-    print(f'  saved figures/poster/{name}')
+    print(f'  saved {(d / name).relative_to(HERE).as_posix()}')
 
 
 # ----------------------------------------------------------------------------------------------
-def funnel():
+def funnel(k=1.0, name='funnel.png', out=None):
     """17,464 SEIP sources down to one debris disk candidate."""
     f = pd.read_csv(HERE / 'pipeline_all_out' / 'funnel.csv')
     n = dict(zip(f['step'], f['n']))
@@ -77,7 +79,7 @@ def funnel():
             (n['real 24 um excess'], 'with a real excess at 24 µm'),
             (n['warm dust, f >= 0.1%'], 'with warm dust (extra light at 8 µm too)\nand dust at least 0.1% of the star\'s light'),
             (1, 'J2133+83')]
-    fig, ax = plt.subplots(figsize=(10.5, 6.6))
+    fig, ax = plt.subplots(figsize=(10.5 * k, 6.6 * k))
     top = len(rows) - 1
     wmax = np.log10(rows[0][0]) + 0.6
     for i, (num, lab) in enumerate(rows):
@@ -85,19 +87,19 @@ def funnel():
         w = 2.7 * (np.log10(num) + 0.6) / wmax
         last = i == len(rows) - 1
         ax.barh(y, w, height=0.72, left=0, color=ORANGE if last else RAMP[min(i, len(RAMP) - 1)],
-                edgecolor='white', linewidth=2)
-        ax.text(4.75, y, f'{num:,}', ha='right', va='center', fontsize=22, fontweight='bold')
-        ax.text(5.0, y, lab, ha='left', va='center', fontsize=17,
+                edgecolor='white', linewidth=2 * k)
+        ax.text(4.75, y, f'{num:,}', ha='right', va='center', fontsize=22 * k, fontweight='bold')
+        ax.text(5.0, y, lab, ha='left', va='center', fontsize=17 * k,
                 fontweight='bold' if last else 'normal', linespacing=1.05)
     ax.text(5.0, -0.62, 'The other two: a young star near NGC 7023, and a G star whose\n24 µm light comes from a neighbor 5.6" away.',
-            ha='left', va='top', fontsize=15, color=INK2)
+            ha='left', va='top', fontsize=15 * k, color=INK2)
     ax.text(0, -1.55, 'Check: with the crowding cut turned off, the same pipeline also flags NGC 2547-ID8,\n'
             'a known disk made by a giant collision (Meng et al. 2014).',
-            ha='left', va='top', fontsize=15, color=INK2, linespacing=1.15)
+            ha='left', va='top', fontsize=15 * k, color=INK2, linespacing=1.15)
     ax.set_xlim(0, 12.8)
     ax.set_ylim(-2.4, top + 0.55)
     ax.axis('off')
-    save(fig, 'funnel.png')
+    save(fig, name, out)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -292,7 +294,7 @@ def dust_location():
 
 
 # ----------------------------------------------------------------------------------------------
-def poster_rerun(script, argv=(), scale=2.0, size=None, no_titles=True):
+def poster_rerun(script, argv=(), scale=2.0, size=None, no_titles=True, suffix='_poster', out=None, lw=1.5, font=None):
     """Run one of our plotting scripts, but save a poster-size copy of each figure it makes.
 
     Text is scaled by `scale`, lines and markers by 1.5, titles are dropped (the poster caption
@@ -321,14 +323,18 @@ def poster_rerun(script, argv=(), scale=2.0, size=None, no_titles=True):
         for t in fig.findobj(Text):
             if id(t) not in tick_ids and t.get_text():
                 t.set_fontsize(t.get_fontsize() * scale)
+        if font:  # rcdefaults() below resets the font, so set it on each text object
+            for t in fig.findobj(Text):
+                t.set_fontfamily(font)
         for ln in fig.findobj(Line2D):
-            ln.set_linewidth(ln.get_linewidth() * 1.5)
-            ln.set_markersize(ln.get_markersize() * 1.5)
+            ln.set_linewidth(ln.get_linewidth() * lw)
+            ln.set_markersize(ln.get_markersize() * lw)
         fig.tight_layout()
-        OUT.mkdir(parents=True, exist_ok=True)
-        name = Path(str(fname)).stem + '_poster.png'
-        orig(fig, OUT / name, dpi=300, facecolor='white')
-        print(f'  saved figures/poster/{name}')
+        d = out or OUT
+        d.mkdir(parents=True, exist_ok=True)
+        name = Path(str(fname)).stem + suffix + '.png'
+        orig(fig, d / name, dpi=300, facecolor='white')
+        print(f'  saved {(d / name).relative_to(HERE).as_posix()}')
 
     old_argv, old_rc = sys.argv, plt.rcParams.copy()
     matplotlib.rcdefaults()
@@ -348,8 +354,39 @@ def sed():
     poster_rerun(HERE / 'j2133_numbers.py', scale=2.0, size=(8.5, 5.8))
 
 
+def note_figure():
+    """Figure 1 for the Research Note: the SED (a) above the funnel (b), 7 in wide (AAS page width), 300 dpi."""
+    from PIL import Image, ImageDraw, ImageFont
+    note_dir = HERE / 'figures' / 'note'
+    poster_rerun(HERE / 'j2133_numbers.py', scale=1.0, size=(7.0, 3.6), suffix='_note', out=note_dir, lw=1.0,
+                 font=STYLE['font.sans-serif'])
+    plt.rcParams.update(STYLE)
+    funnel(k=0.62, name='funnel_note.png', out=note_dir)
+    a = Image.open(note_dir / 'J2133_SED_rerun_note.png').convert('RGB')
+    b = Image.open(note_dir / 'funnel_note.png').convert('RGB')
+    band, gap = 70, 40                       # a strip above each panel for its letter
+    W = max(a.width, b.width)
+    canvas = Image.new('RGB', (W, band + a.height + gap + band + b.height), 'white')
+    canvas.paste(a, ((W - a.width) // 2, band))
+    canvas.paste(b, ((W - b.width) // 2, band + a.height + gap + band))
+    font = None
+    for fp in ('LiberationSans-Bold.ttf', 'arialbd.ttf', 'DejaVuSans-Bold.ttf'):
+        try:
+            font = ImageFont.truetype(fp, 50)
+            break
+        except OSError:
+            pass
+    draw = ImageDraw.Draw(canvas)
+    draw.text((15, 8), '(a)', fill='black', font=font or ImageFont.load_default())
+    draw.text((15, band + a.height + gap + 8), '(b)', fill='black', font=font or ImageFont.load_default())
+    canvas.save(note_dir / 'figure1.png', dpi=(300, 300))
+    canvas.save(note_dir / 'figure1.pdf', resolution=300)
+    print(f'  saved figures/note/figure1.png and figure1.pdf ({W / 300:.1f} x {canvas.height / 300:.1f} in)')
+
+
 JOBS = {'funnel': funnel, 'image_check': image_check, 'fake_disk_limit': fake_disk_limit,
-        'dust_brightness': dust_brightness, 'dust_location': dust_location, 'sed': sed}
+        'dust_brightness': dust_brightness, 'dust_location': dust_location, 'sed': sed,
+        'note': note_figure}
 
 if __name__ == '__main__':
     want = sys.argv[1:] or list(JOBS)

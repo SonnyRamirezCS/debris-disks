@@ -33,6 +33,8 @@ This is a candidate, not a confirmed disk. The main open question is whether a b
 
 `poster_figures.py` makes the Dec 18 poster figures in `figures/poster/` (for a 36 x 21 in poster, about 9 in wide each at 300 dpi). Run `pipeline_all.py` both ways first, as the top of the script explains.
 
+`python poster_figures.py note` makes Figure 1 for the Research Note in `figures/note/` (SED on top, funnel below, 7 in wide, PNG and PDF).
+
 ## Course steps
 
 | Step | File |
