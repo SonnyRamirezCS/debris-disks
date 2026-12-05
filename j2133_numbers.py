@@ -269,8 +269,14 @@ for _, r in top.head(5).iterrows():
     print(f"    {r.objid.replace('SSTSL2 ', ''):22s} {r.Teff:5.0f} K {str(r.group):8s} {r.ratio:5.1f}x  chi_24 {r.chi_24:6.1f}")
 nxt = others.ratio.iloc[0] if len(others) else np.nan
 
-p_one = {r: 1600 * np.pi * (r / 3600)**2 for r in (1.0, 1.5, 2.0)}   # SWIRE: 1600 /deg^2 above 0.46 mJy
-print('\n--- Background galaxy odds (SWIRE counts, 1600 per sq deg brighter than 0.46 mJy) ---')
+# Papovich et al. (2004, Table 2) cumulative 24 um galaxy counts, the same table how_surprising.py uses
+# (log S in mJy, N(>S) per steradian). Galaxies at least as bright as J2133+83's 24 um excess.
+P04_LOGS = np.array([-1.1, -0.95, -0.8, -0.65, -0.5, -0.35, -0.2, -0.05])
+P04_NS = np.array([6.1e7, 3.9e7, 2.9e7, 1.8e7, 8.6e6, 4.4e6, 2.3e6, 1.2e6])
+n_gal = 10 ** np.interp(np.log10(ex24 / 1000), P04_LOGS, np.log10(P04_NS)) / (180 / np.pi * 3600) ** 2  # per arcsec^2
+p_one = {r: 1 - np.exp(-n_gal * np.pi * r**2) for r in (1.0, 1.5, 2.0)}
+print(f'\n--- Background galaxy odds (Papovich et al. 2004 counts, {n_gal * 3600**2:.0f} per sq deg '
+      f'brighter than {ex24 / 1000:.2f} mJy) ---')
 print(f"  {'within':>8s} {'this star':>11s} {f'{len(seen)} comparable':>15s} {f'{len(clean)} clean':>11s}")
 for r, p1 in p_one.items():
     print(f'  {r:6.1f}"  1 in {1 / p1:5.0f}   {1 - (1 - p1)**len(seen):12.1%}   {1 - (1 - p1)**len(clean):9.1%}')
