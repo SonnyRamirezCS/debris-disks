@@ -308,7 +308,7 @@ for lab, bands, fl, er, mk, col in [
     ax.errorbar(L, nufnu(L, np.array(fl)), yerr=nufnu(L, np.array(er)), fmt=mk, color=col,
                 ms=9 if mk == '*' else 6, label=lab, capsize=2, lw=1)
 ax.errorbar([LAM['W4']], [nufnu(LAM['W4'], W4_ul)], yerr=[nufnu(LAM['W4'], W4_ul) * 0.35], uplims=[True],
-            fmt='v', color='#7c3aed', ms=6, label='WISE 22 um (upper limit)')
+            fmt='v', color='#7c3aed', ms=6, label='WISE 22 µm (upper limit)')
 ax.set_xscale('log')
 ax.set_yscale('log')
 ax.set_xlim(1, 40)
