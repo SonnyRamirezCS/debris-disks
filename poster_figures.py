@@ -11,6 +11,13 @@ figures/ is touched.
   dust_brightness.png    J2133+83's dust vs every other star with an excess (pipeline_all.py)
   dust_location.png      where the dust sits vs the habitable zone
   J2133_SED_rerun_poster.png   j2133_numbers.py's SED plot, rerun with poster-size text
+  J2133_cutouts.png      J2133+83 at 3.6, 8.0 and 24 um, north up             (data/*_seip_*.fits)
+  Average_Sed_Shapes_poster.png  Tyler's median SED shapes at poster size     (SEIP_data.csv)
+
+Dec 7 revision (Skorpen's comments): funnel, fake_disk_limit, dust_brightness, cutouts and
+sed_shapes are drawn at the size they print on the poster, so the point sizes in the code are
+the real sizes (16 to 19 pt, close to the SED). The percentages are fractional luminosity,
+f = L_dust / L_star.
 
 Run from the debris-disks folder after these have been run at least once:
   python pipeline_all.py SEIP_data.csv pipeline_all_out
@@ -49,8 +56,8 @@ INK, INK2, MUTED, GRID = '#191919', '#555555', '#a3a3a3', '#e8e8e8'
 RAMP = ['#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1757ac']
 
 STYLE = {'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation Sans', 'DejaVu Sans'],
-         'font.size': 17, 'axes.labelsize': 19, 'xtick.labelsize': 16, 'ytick.labelsize': 16,
-         'legend.fontsize': 16, 'axes.edgecolor': '#b5b5b5', 'axes.labelcolor': INK,
+         'font.size': 17, 'axes.labelsize': 18, 'xtick.labelsize': 17, 'ytick.labelsize': 17,
+         'legend.fontsize': 16, 'mathtext.default': 'regular', 'axes.edgecolor': '#b5b5b5', 'axes.labelcolor': INK,
          'xtick.color': INK2, 'ytick.color': INK2, 'text.color': INK, 'axes.linewidth': 1.2,
          'axes.spines.top': False, 'axes.spines.right': False, 'figure.facecolor': 'white',
          'axes.facecolor': 'white', 'savefig.dpi': 300}
@@ -68,38 +75,244 @@ def save(fig, name, out=None):
 
 
 # ----------------------------------------------------------------------------------------------
-def funnel(k=1.0, name='funnel.png', out=None):
-    """17,464 SEIP sources down to one debris disk candidate."""
+def funnel(k=1.0, name='funnel.png', out=None, width=8.0):
+    """17,464 SEIP sources down to one debris disk candidate, drawn at print size (Dec 7 revision).
+    Layout is in inches so one-line and two-line rows each get the room they need."""
     f = pd.read_csv(HERE / 'pipeline_all_out' / 'funnel.csv')
     n = dict(zip(f['step'], f['n']))
     rows = [(n['SEIP sources'], 'Spitzer sources in the SEIP catalog'),
-            (n['main sequence, good parallax'], 'main-sequence stars with a good Gaia distance'),
-            (n['clean'], 'after removing crowded fields, young\nstar-forming regions and the Milky Way disk'),
-            (n['star seen at 24 um'], "where Spitzer sees the star's own light at 24 µm"),
-            (n['real 24 um excess'], 'with a real excess at 24 µm'),
-            (n['warm dust, f >= 0.1%'], 'with warm dust (extra light at 8 µm too)\nand dust at least 0.1% of the star\'s light'),
+            (n['main sequence, good parallax'], 'main-sequence stars, good Gaia distance'),
+            (n['clean'], 'not in crowded fields, young regions\nor the Milky Way disk'),
+            (n['star seen at 24 um'], "Spitzer sees the star's own 24 µm light"),
+            (n['real 24 um excess'], 'real excess at 24 µm'),
+            (n['warm dust, f >= 0.1%'], 'warm dust (8 µm excess too) and\n' + r'$L_{\rm dust}/L_\star \geq 0.1\%$'),
             (1, 'J2133+83')]
-    fig, ax = plt.subplots(figsize=(10.5 * k, 6.6 * k))
-    top = len(rows) - 1
-    wmax = np.log10(rows[0][0]) + 0.6
-    for i, (num, lab) in enumerate(rows):
-        y = top - i
-        w = 2.7 * (np.log10(num) + 0.6) / wmax
-        last = i == len(rows) - 1
-        ax.barh(y, w, height=0.72, left=0, color=ORANGE if last else RAMP[min(i, len(RAMP) - 1)],
-                edgecolor='white', linewidth=2 * k)
-        ax.text(4.75, y, f'{num:,}', ha='right', va='center', fontsize=22 * k, fontweight='bold')
-        ax.text(5.0, y, lab, ha='left', va='center', fontsize=17 * k,
-                fontweight='bold' if last else 'normal', linespacing=1.05)
-    ax.text(5.0, -0.62, 'The other two: a young star near NGC 7023, and a G star whose\n24 µm light comes from a neighbor 5.6" away.',
-            ha='left', va='top', fontsize=15 * k, color=INK2)
-    ax.text(0, -1.55, 'Check: with the crowding cut turned off, the same pipeline also flags NGC 2547-ID8,\n'
-            'a known disk made by a giant collision (Meng et al. 2014).',
-            ha='left', va='top', fontsize=15 * k, color=INK2, linespacing=1.15)
-    ax.set_xlim(0, 12.8)
-    ax.set_ylim(-2.4, top + 0.55)
+    one, two, bar_h = 0.44 * k, 0.66 * k, 0.32 * k
+    heights = [two if '\n' in lab else one for _, lab in rows]
+    note_h = 0.0
+    H = sum(heights) + note_h + 0.05 * k
+    W = width * k
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
     ax.axis('off')
-    save(fig, name, out)
+    bar_max, num_x, lab_x = 1.85 * k, 2.72 * k, 2.88 * k
+    wmax = np.log10(rows[0][0]) + 0.6
+    y = H
+    for i, ((num, lab), h) in enumerate(zip(rows, heights)):
+        yc = y - h / 2
+        last = i == len(rows) - 1
+        w = bar_max * (np.log10(num) + 0.6) / wmax
+        ax.add_patch(plt.Rectangle((0.02 * k, yc - bar_h / 2), w, bar_h, lw=0,
+                                   color=ORANGE if last else RAMP[min(i, len(RAMP) - 1)]))
+        ax.text(num_x, yc, f'{num:,}', ha='right', va='center', fontsize=20 * k, fontweight='bold')
+        ax.text(lab_x, yc, lab, ha='left', va='center', fontsize=17 * k,
+                fontweight='bold' if last else 'normal', linespacing=1.0)
+        y -= h
+    d = out or OUT
+    d.mkdir(parents=True, exist_ok=True)
+    fig.savefig(d / name, dpi=300)
+    plt.close(fig)
+    print(f'  saved {(d / name).relative_to(HERE).as_posix()} ({W:.2f} x {H:.2f} in)')
+
+
+# ----------------------------------------------------------------------------------------------
+def fake_disk_limit(size=(7.3, 2.95)):
+    """Faintest fake disk each version finds in at least LEVEL% of the normal stars.
+    The y axis is the fractional luminosity f = L_dust / L_star that fake_disks.py injects."""
+    sys.path.insert(0, str(HERE))
+    import fake_disks as fd
+    summ = pd.read_csv(HERE / 'data' / 'fake_disks_summary.csv')
+    res = pd.read_csv(HERE / 'data' / 'fake_disks.csv', usecols=lambda c: c in ('kind', 'T_in', 'f_in', 'host'))
+    j = res[res['kind'] == 'J2133 copy'].iloc[0]
+    j_T, j_f = float(j['T_in']), float(j['f_in'])
+    n_hosts = res['host'].nunique()
+    T = np.array(fd.T_GRID, float)
+
+    def curve(col):
+        ys = []
+        for iT in range(len(fd.T_GRID)):
+            c = summ[summ['iT'] == iT].sort_values('iF')
+            i = fd.faintest(c[col].to_numpy(), fd.LEVEL)
+            ys.append(np.nan if i is None else 100 * fd.F_GRID[i])
+        return np.array(ys)
+
+    v1, v2, cut = curve('pct_found_v1'), curve('pct_found_v2'), curve('pct_cut')
+    print(f'  Fake disk test ({n_hosts} normal stars, found in >= {fd.LEVEL}% of them):')
+    for t, a, b in zip(T, v1, v2):
+        print(f'    {t:4.0f} K: version 1 down to f = {a:.2g}%, version 2 down to f = {b:.2g}%')
+    print(f'    J2133+83 copy: {j_T:.0f} K, f = {100 * j_f:.2g}%')
+
+    fig, ax = plt.subplots(figsize=size)
+    ax.plot(T, cut, color=INK2, lw=2, ls=(0, (5, 3)), zorder=2)
+    ax.plot(T, v1, color=MUTED, lw=3.5, marker='o', ms=11, mec='white', mew=2, zorder=3)
+    ax.plot(T, v2, color=BLUE, lw=3.5, marker='o', ms=11, mec='white', mew=2, zorder=4)
+    ax.plot(j_T, 100 * j_f, marker='*', ms=24, mfc=ORANGE, mec='white', mew=1.5, ls='', zorder=5)
+    ax.annotate('J2133+83', (j_T, 100 * j_f), xytext=(12, 4), textcoords='offset points',
+                fontsize=17, fontweight='bold', color=INK)
+    k = 2                                   # label the lines at 200 K, where they are apart
+    for y, lab, c, va in ((v1[k] * 1.12, 'Version 1', INK2, 'bottom'), (v2[k] / 1.12, 'Version 2', BLUE, 'top'),
+                          (cut[k] / 1.12, 'excess cut alone', INK2, 'top')):
+        if np.isfinite(y):
+            ax.text(T[k], y, lab, fontsize=17, color=c, va=va, ha='center',
+                    fontweight='bold' if c == BLUE else 'normal')
+    ax.set_yscale('log')
+    ax.set_xlim(80, 520)
+    ax.set_ylim(0.022, 1.5)
+    ax.set_xticks(T)
+    ax.set_yticks([0.03, 0.1, 0.3, 1])
+    ax.set_yticklabels(['0.03%', '0.1%', '0.3%', '1%'])
+    ax.minorticks_off()
+    ax.set_xlabel('Fake dust temperature (K)')
+    ax.set_ylabel('Faintest disk found\n' + r'($L_{\rm dust}/L_\star$)')
+    ax.grid(axis='y', color=GRID, lw=1)
+    ax.set_axisbelow(True)
+    save(fig, 'fake_disk_limit.png')
+
+
+# ----------------------------------------------------------------------------------------------
+def dust_brightness(size=(8.0, 3.7)):
+    """Fractional luminosity f = L_dust / L_star for every comparable star with a 24 um excess,
+    with J2133+83 and ID8 marked."""
+    d = pd.read_csv(HERE / 'pipeline_all_out' / 'all_clean_stars.csv',
+                    usecols=['objid', 'comparable', 'excess', 'f_dust', 'T_dust'])
+    ex = d[d['comparable'].astype(bool) & d['excess'].astype(bool)].dropna(subset=['f_dust']).copy()
+    nc = pd.read_csv(HERE / 'pipeline_all_nocrowd' / 'all_clean_stars.csv', usecols=['objid', 'f_dust', 'T_dust'])
+    id8 = nc[nc['objid'] == ID8]
+    fig, ax = plt.subplots(figsize=size)
+    lo, hi = 0.005, 12
+    ax.axvspan(1, hi, color='#f3f3f3', zorder=0)
+    ax.text(1.12, 1.66, 'extreme debris\ndisks (1% and up)', fontsize=15, color=INK2, va='top', linespacing=1.05)
+    ax.axvline(0.01, color=MUTED, lw=1.3, ls=(0, (4, 3)), zorder=1)
+    ax.text(0.0112, 1.66, 'most an old Sun-like\nstar should have (~0.01%)', fontsize=15, color=INK2, va='top', linespacing=1.05)
+    others = ex[~ex['objid'].isin([J2133, YOUNG])].sort_values('f_dust')
+    x = 100 * others['f_dust'].to_numpy()
+    # small deterministic up/down offsets so dots that sit close together don't hide each other
+    yo = np.zeros(len(x))
+    for i in range(1, len(x)):
+        if np.log10(x[i]) - np.log10(x[i - 1]) < 0.05:
+            yo[i] = -yo[i - 1] if yo[i - 1] != 0 else 0.13
+    ax.scatter(x, yo, s=150, color=MUTED, edgecolor='white', linewidth=1.5, zorder=2)
+    ax.text(0.013, -0.42, f'other stars with a 24 µm excess ({len(x)})', fontsize=15, color=INK2, va='top')
+    for name, lab, c, mk, ms, dy in ((YOUNG, 'young star\n(NGC 7023)', MUTED, 'o', 150, 0.3),
+                                     (J2133, 'J2133+83', BLUE, 'o', 420, 0.36)):
+        row = ex[ex['objid'] == name]
+        if row.empty:
+            continue
+        v = 100 * float(row.iloc[0]['f_dust'])
+        ax.scatter([v], [0], s=ms, color=c, edgecolor='white', linewidth=2, zorder=4, marker=mk)
+        ax.text(v, dy, lab, ha='center', va='bottom', fontsize=17 if name == J2133 else 15,
+                fontweight='bold' if name == J2133 else 'normal', color=INK if name == J2133 else INK2,
+                linespacing=1.05)
+    if not id8.empty:
+        v = 100 * float(id8.iloc[0]['f_dust'])
+        ax.scatter([v], [-0.95], s=260, marker='D', color=ORANGE, edgecolor='white', linewidth=2, zorder=4)
+        ax.text(v / 1.2, -0.95, 'NGC 2547-ID8\n(known collision)', fontsize=15, color=INK2, va='center',
+                ha='right', linespacing=1.05)
+    ax.set_xscale('log')
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(-1.35, 1.75)
+    ax.set_xticks([0.01, 0.1, 1, 10])
+    ax.set_xticklabels(['0.01%', '0.1%', '1%', '10%'])
+    ax.minorticks_off()
+    ax.set_yticks([])
+    ax.spines['left'].set_visible(False)
+    ax.set_xlabel(r'Fractional luminosity, $L_{\rm dust}/L_\star$')
+    save(fig, 'dust_brightness.png')
+
+
+# ----------------------------------------------------------------------------------------------
+def cutouts(size=(8.0, 3.05), box=36.0):
+    """J2133+83 in the three Spitzer bands, north up and east left (the SEIP mosaics are already
+    north-up), with a scale bar, a compass and tick marks at the star's position."""
+    from astropy.io import fits
+    from astropy.wcs import WCS
+    from astropy.nddata import Cutout2D
+    from astropy.coordinates import SkyCoord
+    from astropy.visualization import AsinhStretch, ImageNormalize
+    import astropy.units as u
+    star = SkyCoord('21h33m07.73s +83d05m01.2s')          # from SSTSL2 J213307.73+830501.2
+    bands = [('I1', '3.6 µm (IRAC)'), ('I4', '8.0 µm (IRAC)'), ('M1', '24 µm (MIPS)')]
+    fig, axes = plt.subplots(1, 3, figsize=size)
+    for ax, (b, title) in zip(axes, bands):
+        with fits.open(HERE / 'data' / f'J213307.73+830501.2_seip_{b}.fits') as h:
+            data, wcs = h[0].data.astype(float), WCS(h[0].header).celestial
+        cut = Cutout2D(data, star, (box * u.arcsec, box * u.arcsec), wcs=wcs, mode='partial', fill_value=np.nan)
+        img = cut.data
+        sx, sy = cut.wcs.world_to_pixel(star)
+        scale = cut.wcs.proj_plane_pixel_scales()[0].to(u.arcsec).value
+        finite = img[np.isfinite(img)]
+        bg = np.median(finite)
+        sig = 1.4826 * np.median(np.abs(finite - bg))
+        peak = np.nanmax(img[max(int(sy) - 3, 0):int(sy) + 4, max(int(sx) - 3, 0):int(sx) + 4])
+        norm = ImageNormalize(vmin=bg - 1.5 * sig, vmax=peak, stretch=AsinhStretch(0.04))
+        ny, nx = img.shape
+        ext = [-0.5 * nx * scale, 0.5 * nx * scale, -0.5 * ny * scale, 0.5 * ny * scale]
+        ax.imshow(np.nan_to_num(img, nan=bg), origin='lower', cmap='inferno', norm=norm, extent=ext,
+                  interpolation='nearest')
+        # star position in arcsec from the cutout center (x grows to the west on screen = right)
+        px = (sx - (nx - 1) / 2) * scale
+        py = (sy - (ny - 1) / 2) * scale
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ax.plot([px + dx * 5.5, px + dx * 9.5], [py + dy * 5.5, py + dy * 9.5], color='#5ee7ff', lw=2.2)
+        ax.set_xticks([]); ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(True); sp.set_color('#b5b5b5')
+        ax.set_title(title, fontsize=17, fontweight='bold', pad=6)
+    # compass on the first panel (north up, east left), scale bar on the last
+    ax0, half = axes[0], 0.5 * box
+    x0, y0, L = half - 4.0, -half + 4.0, 8.0
+    ax0.annotate('', xy=(x0, y0 + L), xytext=(x0, y0), arrowprops=dict(arrowstyle='-|>', color='white', lw=2))
+    ax0.annotate('', xy=(x0 - L, y0), xytext=(x0, y0), arrowprops=dict(arrowstyle='-|>', color='white', lw=2))
+    ax0.text(x0, y0 + L + 0.6, 'N', color='white', ha='center', va='bottom', fontsize=15, fontweight='bold')
+    ax0.text(x0 - L - 0.6, y0, 'E', color='white', ha='right', va='center', fontsize=15, fontweight='bold')
+    ax2 = axes[2]
+    ax2.plot([half - 3 - 10, half - 3], [-half + 3.5] * 2, color='white', lw=3)
+    ax2.text(half - 8, -half + 4.6, '10"', color='white', ha='center', va='bottom', fontsize=15, fontweight='bold')
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.02, top=0.88, wspace=0.05)
+    save(fig, 'J2133_cutouts.png')
+
+
+# ----------------------------------------------------------------------------------------------
+def sed_shapes(size=(7.6, 3.85)):
+    """Tyler's median SED shapes figure (tyler_average_sed_shape_v2.py), same math, drawn at print size."""
+    import matplotlib.ticker as ticker
+    df = pd.read_csv(HERE / 'SEIP_data.csv')
+    gaia_zp = {'BPmag': ('bp_f_ujy', 3552.0), 'Gmag': ('g_f_ujy', 3229.0), 'RPmag': ('rp_f_ujy', 2555.0)}
+    for mag_col, (flux_col, f0_jy) in gaia_zp.items():
+        df[flux_col] = f0_jy * 1e6 * (10 ** (-0.4 * df[mag_col]))
+    bands = {'bp_f_ujy': 0.511, 'g_f_ujy': 0.622, 'rp_f_ujy': 0.777, 'i1_f_ap2': 3.6, 'i2_f_ap2': 4.5,
+             'i3_f_ap2': 5.8, 'i4_f_ap2': 8.0, 'm1_f_psf': 24.0}
+    cols, lam = list(bands), np.array(list(bands.values()))
+    v = df[df['i1_f_ap2'] > 0].copy()
+    for c in cols:
+        v[c] = v[c].where(v[c] > 0)
+    nf = v[cols].div(v['i1_f_ap2'], axis=0)
+    nf['Teff'] = v['Teff']
+    warm = nf[(nf['Teff'] >= 4500) & (nf['Teff'] <= 5200)]
+    cool = nf[(nf['Teff'] >= 3700) & (nf['Teff'] < 4500)]
+
+    def stats(s):
+        return s[cols].median(skipna=True).values, s[cols].quantile(0.16).values, s[cols].quantile(0.84).values
+
+    fig, ax = plt.subplots(figsize=size)
+    for s, c, mk, lab in ((warm, '#d95f02', 'o', f'Warm K stars (4500-5200 K, n={len(warm):,})'),
+                          (cool, '#1b9e77', 's', f'Cool K stars (3700-4500 K, n={len(cool):,})')):
+        med, p16, p84 = stats(s)
+        ax.plot(lam, med, marker=mk, ms=8, color=c, lw=2.5, label=lab)
+        ax.fill_between(lam, p16, p84, color=c, alpha=0.2)
+    ax.set_xscale('log'); ax.set_yscale('log')
+    ax.set_xlabel('Wavelength (µm)')
+    ax.set_ylabel(r'Normalized flux ($F_\nu / F_{3.6\,\mu m}$)')
+    ax.set_title('Gaia + Spitzer median SED shapes: warm vs. cool K dwarfs', fontsize=17, fontweight='bold')
+    ax.set_xticks([0.51, 0.78, 1.5, 3.6, 5.8, 8.0, 24.0])
+    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter('%g'))
+    ax.xaxis.set_minor_formatter(ticker.NullFormatter())
+    ax.grid(True, which='both', linestyle='--', alpha=0.4)
+    ax.spines['top'].set_visible(True); ax.spines['right'].set_visible(True)
+    ax.legend(fontsize=15, loc='lower center', frameon=True)
+    save(fig, 'Average_Sed_Shapes_poster.png')
 
 
 # ----------------------------------------------------------------------------------------------
@@ -139,107 +352,6 @@ def image_check():
     ax.legend(loc='upper left', bbox_to_anchor=(0.0, -0.22), ncol=2, frameon=False, handletextpad=0.3,
               columnspacing=1.5)
     save(fig, 'image_check.png')
-
-
-# ----------------------------------------------------------------------------------------------
-def fake_disk_limit():
-    """Faintest fake disk each version finds in at least LEVEL% of the normal stars."""
-    sys.path.insert(0, str(HERE))
-    import fake_disks as fd
-    summ = pd.read_csv(HERE / 'data' / 'fake_disks_summary.csv')
-    res = pd.read_csv(HERE / 'data' / 'fake_disks.csv', usecols=lambda c: c in ('kind', 'T_in', 'f_in', 'host'))
-    j = res[res['kind'] == 'J2133 copy'].iloc[0]
-    j_T, j_f = float(j['T_in']), float(j['f_in'])
-    n_hosts = res['host'].nunique()
-    T = np.array(fd.T_GRID, float)
-
-    def curve(col):
-        ys = []
-        for iT in range(len(fd.T_GRID)):
-            c = summ[summ['iT'] == iT].sort_values('iF')
-            i = fd.faintest(c[col].to_numpy(), fd.LEVEL)
-            ys.append(np.nan if i is None else 100 * fd.F_GRID[i])
-        return np.array(ys)
-
-    v1, v2, cut = curve('pct_found_v1'), curve('pct_found_v2'), curve('pct_cut')
-    print(f'  Fake disk test ({n_hosts} normal stars, found in >= {fd.LEVEL}% of them):')
-    for t, a, b in zip(T, v1, v2):
-        print(f'    {t:4.0f} K: version 1 down to {a:.2g}% of the star\'s light, version 2 down to {b:.2g}%')
-    print(f'    J2133+83 copy: {j_T:.0f} K, {100 * j_f:.2g}% of the star\'s light')
-
-    fig, ax = plt.subplots(figsize=(9.5, 5.4))
-    ax.plot(T, cut, color=INK2, lw=2, ls=(0, (5, 3)), zorder=2)
-    ax.plot(T, v1, color=MUTED, lw=3.5, marker='o', ms=11, mec='white', mew=2, zorder=3)
-    ax.plot(T, v2, color=BLUE, lw=3.5, marker='o', ms=11, mec='white', mew=2, zorder=4)
-    ax.plot(j_T, 100 * j_f, marker='*', ms=26, mfc=ORANGE, mec='white', mew=1.5, ls='', zorder=5)
-    ax.annotate('J2133+83', (j_T, 100 * j_f), xytext=(14, 6), textcoords='offset points',
-                fontsize=17, fontweight='bold', color=INK)
-    k = 2                                   # label the lines at 200 K, where they are apart
-    for y, lab, c, va in ((v1[k] * 1.12, 'Version 1', INK2, 'bottom'), (v2[k] / 1.12, 'Version 2', BLUE, 'top'),
-                          (cut[k] / 1.12, 'excess cut alone', INK2, 'top')):
-        if np.isfinite(y):
-            ax.text(T[k], y, lab, fontsize=16, color=c, va=va, ha='center',
-                    fontweight='bold' if c == BLUE else 'normal')
-    ax.set_yscale('log')
-    ax.set_xlim(80, 520)
-    ax.set_xticks(T)
-    ax.set_yticks([0.03, 0.1, 0.3, 1])
-    ax.set_yticklabels(['0.03%', '0.1%', '0.3%', '1%'])
-    ax.minorticks_off()
-    ax.set_xlabel('Fake dust temperature (K)')
-    ax.set_ylabel("Faintest disk found\n(% of the star's light)")
-    ax.grid(axis='y', color=GRID, lw=1)
-    ax.set_axisbelow(True)
-    save(fig, 'fake_disk_limit.png')
-
-
-# ----------------------------------------------------------------------------------------------
-def dust_brightness():
-    """f = L_dust / L_star for every comparable star with a 24 um excess, with J2133+83 and ID8 marked."""
-    d = pd.read_csv(HERE / 'pipeline_all_out' / 'all_clean_stars.csv',
-                    usecols=['objid', 'comparable', 'excess', 'f_dust', 'T_dust'])
-    ex = d[d['comparable'].astype(bool) & d['excess'].astype(bool)].dropna(subset=['f_dust']).copy()
-    nc = pd.read_csv(HERE / 'pipeline_all_nocrowd' / 'all_clean_stars.csv', usecols=['objid', 'f_dust', 'T_dust'])
-    id8 = nc[nc['objid'] == ID8]
-    fig, ax = plt.subplots(figsize=(10, 4.4))
-    lo, hi = 0.005, 12
-    ax.axvspan(1, hi, color='#f3f3f3', zorder=0)
-    ax.text(1.15, 1.62, 'extreme debris\ndisks (1% and up)', fontsize=14, color=INK2, va='top')
-    ax.axvline(0.01, color=MUTED, lw=1.3, ls=(0, (4, 3)), zorder=1)
-    ax.text(0.0115, 1.62, 'most an old Sun-like star\'s\ndisk should hold (~0.01%)', fontsize=14,
-            color=INK2, va='top')
-    others = ex[~ex['objid'].isin([J2133, YOUNG])].sort_values('f_dust')
-    x = 100 * others['f_dust'].to_numpy()
-    # small deterministic up/down offsets so dots that sit close together don't hide each other
-    yo = np.zeros(len(x))
-    for i in range(1, len(x)):
-        if np.log10(x[i]) - np.log10(x[i - 1]) < 0.05:
-            yo[i] = -yo[i - 1] if yo[i - 1] != 0 else 0.13
-    ax.scatter(x, yo, s=150, color=MUTED, edgecolor='white', linewidth=1.5, zorder=2)
-    ax.text(0.02, -0.42, f'other stars with a 24 µm excess ({len(x)})', fontsize=14, color=INK2, va='top')
-    for name, lab, c, mk, ms, dy in ((YOUNG, 'young star\n(NGC 7023)', MUTED, 'o', 150, 0.3),
-                                     (J2133, 'J2133+83', BLUE, 'o', 420, 0.36)):
-        row = ex[ex['objid'] == name]
-        if row.empty:
-            continue
-        v = 100 * float(row.iloc[0]['f_dust'])
-        ax.scatter([v], [0], s=ms, color=c, edgecolor='white', linewidth=2, zorder=4, marker=mk)
-        ax.text(v, dy, lab, ha='center', va='bottom', fontsize=16 if name == J2133 else 14,
-                fontweight='bold' if name == J2133 else 'normal', color=INK if name == J2133 else INK2)
-    if not id8.empty:
-        v = 100 * float(id8.iloc[0]['f_dust'])
-        ax.scatter([v], [-0.95], s=260, marker='D', color=ORANGE, edgecolor='white', linewidth=2, zorder=4)
-        ax.text(v * 1.18, -0.95, 'NGC 2547-ID8\n(known collision)', fontsize=14, color=INK2, va='center')
-    ax.set_xscale('log')
-    ax.set_xlim(lo, hi)
-    ax.set_ylim(-1.35, 1.7)
-    ax.set_xticks([0.01, 0.1, 1, 10])
-    ax.set_xticklabels(['0.01%', '0.1%', '1%', '10%'])
-    ax.minorticks_off()
-    ax.set_yticks([])
-    ax.spines['left'].set_visible(False)
-    ax.set_xlabel("Dust brightness (% of the star's light)")
-    save(fig, 'dust_brightness.png')
 
 
 # ----------------------------------------------------------------------------------------------
@@ -361,7 +473,7 @@ def note_figure():
     poster_rerun(HERE / 'j2133_numbers.py', scale=1.0, size=(7.0, 3.6), suffix='_note', out=note_dir, lw=1.0,
                  font=STYLE['font.sans-serif'])
     plt.rcParams.update(STYLE)
-    funnel(k=0.62, name='funnel_note.png', out=note_dir)
+    funnel(k=0.8, name='funnel_note.png', out=note_dir)
     a = Image.open(note_dir / 'J2133_SED_rerun_note.png').convert('RGB')
     b = Image.open(note_dir / 'funnel_note.png').convert('RGB')
     band, gap = 70, 40                       # a strip above each panel for its letter
@@ -384,7 +496,7 @@ def note_figure():
     print(f'  saved figures/note/figure1.png and figure1.pdf ({W / 300:.1f} x {canvas.height / 300:.1f} in)')
 
 
-JOBS = {'funnel': funnel, 'image_check': image_check, 'fake_disk_limit': fake_disk_limit,
+JOBS = {'funnel': funnel, 'cutouts': cutouts, 'sed_shapes': sed_shapes, 'image_check': image_check, 'fake_disk_limit': fake_disk_limit,
         'dust_brightness': dust_brightness, 'dust_location': dust_location, 'sed': sed,
         'note': note_figure}
 
