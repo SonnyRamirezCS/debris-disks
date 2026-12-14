@@ -4,6 +4,7 @@ poster_figures_dec14.py: figure changes for Professor Skorpen's Dec 13 comments 
   funnel.png                 the last row now says what the last cut removed
                              (the young star near NGC 7023 and the J2155+64 blend)
   Average_Sed_Shapes_poster.png   Tyler's median SED shapes, now starting at 3.6 um.
+                             Dec 14: y label is just F_nu/F_3.6um and the title says warm vs cool stars.
                              Below 3.6 um the star's own light turns over, so the Gaia points
                              made it look like there was extra light at short wavelengths.
   two_candidates_cutouts.png J2133+83 and J0845-78 in the same three Spitzer bands, for the
@@ -90,8 +91,10 @@ def sed_shapes(size=(7.6, 3.85)):
     ax.set_xscale('log'); ax.set_yscale('log')
     ax.set_xlim(3.3, 27)
     ax.set_xlabel('Wavelength (µm)')
-    ax.set_ylabel(r'Normalized flux ($F_\nu / F_{3.6\,\mu m}$)')
-    ax.set_title('Spitzer median SED shapes: warm vs. cool K dwarfs', fontsize=17, fontweight='bold')
+    # Dec 14 (Skorpen): shorter y label. The split is by the star's temperature (Teff), not the
+    # K-means warm/cool dust groups, so the temperature ranges stay in the legend.
+    ax.set_ylabel(r'$F_\nu / F_{3.6\,\mu m}$')
+    ax.set_title('Brightness relative to 3.6 µm: warm vs cool stars', fontsize=17, fontweight='bold')
     ax.set_xticks([3.6, 4.5, 5.8, 8.0, 24.0])
     ax.xaxis.set_major_formatter(ticker.FormatStrFormatter('%g'))
     ax.xaxis.set_minor_formatter(ticker.NullFormatter())
