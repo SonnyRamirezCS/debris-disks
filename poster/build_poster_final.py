@@ -51,9 +51,9 @@ def set_text(shape, paras):
             for k in ('b', 'baseline', 'strike'):
                 if k in rpr.attrib:
                     del rpr.attrib[k]
-            if 'b' in style:
+            if style in ('b', 'b+sub'):
                 rpr.set('b', '1')
-            if 'sub' in style:
+            if style.endswith('sub'):
                 rpr.set('baseline', '-25000')
             r.find(A + 't').text = text
             if end is not None:
@@ -148,9 +148,43 @@ def replace_picture(slide, old, path, left, top, width):
 
 
 def drop_comments(slide):
+    """Remove the comments part and the slide's pointer to it (a leftover pointer makes PowerPoint
+    offer to repair the file)."""
+    P = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
+    for ext in slide._element.iter(P + 'ext'):
+        if any(etree.QName(c).localname == 'commentRel' for c in ext):
+            ext.getparent().remove(ext)
     for rid, rel in list(slide.part.rels.items()):
         if rel.reltype.endswith('/comments'):
             slide.part.drop_rel(rid)
+
+
+# small typo fixes in the edited text: (old text inside one run, new text)
+FIXES = [('Observed by Gaia. ', 'Observed by Gaia'),
+         ('Galactic (Within the Milky Way Galaxy)', 'Galactic (within the Milky Way Galaxy)'),
+         ('Main-sequence (Surface gravities log(g) > 3.8).', 'Main-sequence (surface gravity log(g) > 3.8)'),
+         ('Not found within star forming or', 'Not found within star-forming or'),
+         (' (star-like) emission at 24\u00a0µm. ', ' (star-like) emission at 24\u00a0µm'),
+         ('116 stars excesses at 24\u00a0µm, and by comparing to the 8\u00a0µm/24\u00a0µm excess ratio',
+          '116 stars with excesses at 24\u00a0µm, using the 8\u00a0µm/24\u00a0µm excess ratio'),
+         ('and the orientation and pixel scale is also indicated with markers. The images look ideal besides a '
+          'slight extension to the south east of the 8.0 exposures. ',
+          'and the orientation and pixel scale are also indicated with markers. The images look ideal besides a '
+          'slight extension to the southeast in the 8.0\u00a0µm image.')]
+
+
+def apply_fixes(slide):
+    done = set()
+    for sh in slide.shapes:
+        if not sh.has_text_frame:
+            continue
+        for p in sh.text_frame.paragraphs:
+            for r in p.runs:
+                for old, new in FIXES:
+                    if old in r.text:
+                        r.text = r.text.replace(old, new)
+                        done.add(old)
+    return len(done)
 
 
 NB = ' '
@@ -204,7 +238,7 @@ def build(version, out):
         set_text(S[40001], [(0, p0), ('keep', 1),
                             (2, [("In the Spitzer images, blue tick marks show each star, and the orientation and "
                                   "pixel scale are marked. J2133+83's images look ideal besides a slight extension "
-                                  f"to the south east at 8.0{NB}µm.", '')])])
+                                  f"to the southeast at 8.0{NB}µm.", '')])])
         place(S[40001], top=cut.top / E + cut.height / E + 0.08)
         set_text(S[30011], [(0, [('SSTSL2 J084517.41-785937.1 (J0845-78) ', 'b'), ('is our ', ''),
                                  ('next best candidate', 'b'),
@@ -257,6 +291,7 @@ def build(version, out):
         'J2133 col end': S[30011].top / E + S[30011].height / E,
         'ack end': t18 + h18, 'qr end': t18 + S[30019].height / E,
     }
+    print('  typo fixes applied:', apply_fixes(slide))
     prs.save(out)
     print(version, {k: round(v, 2) for k, v in report.items()}, '(bottom line ends at 20.67)')
 
